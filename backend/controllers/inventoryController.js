@@ -1,6 +1,20 @@
 // Inventory Controller — Receipts, Deliveries, Transfers, Adjustments
 const supabase = require('../config/supabaseClient');
 
+// ─── Helper: ensure value is always an array (handles UNIQUE FK → object) ──
+function toArray(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  return [val];
+}
+
+// ─── Helper: normalize an operation so `lines` is always an array ──────────
+function normalizeOperation(op) {
+  if (!op) return op;
+  op.lines = toArray(op.lines);
+  return op;
+}
+
 // ─── Helper: upsert stock row ───────────────────────────────────────────────
 async function upsertStock(product_id, location_id, delta) {
   // Try to find existing stock row
@@ -57,7 +71,7 @@ async function listOperations(req, res, next) {
 
     const { data, error } = await query;
     if (error) throw error;
-    res.json(data || []);
+    res.json((data || []).map(normalizeOperation));
   } catch (err) {
     next(err);
   }
@@ -78,7 +92,7 @@ async function getOperation(req, res, next) {
       .single();
 
     if (error) throw error;
-    res.json(data);
+    res.json(normalizeOperation(data));
   } catch (err) {
     next(err);
   }
@@ -87,8 +101,8 @@ async function getOperation(req, res, next) {
 // ─── CREATE RECEIPT ─────────────────────────────────────────────────────────
 async function createReceipt(req, res, next) {
   try {
-    const { destination_location_id, reference, lines } = req.body;
-    if (!destination_location_id || !lines || lines.length === 0) {
+    const { destination_location_id, reference, lines: lineItems } = req.body;
+    if (!destination_location_id || !lineItems || lineItems.length === 0) {
       return res.status(400).json({ error: 'Destination location and at least one product line are required' });
     }
 
@@ -107,7 +121,7 @@ async function createReceipt(req, res, next) {
     if (opError) throw opError;
 
     // Insert operation lines
-    for (const line of lines) {
+    for (const line of lineItems) {
       await supabase.from('inventory_operation_lines').insert({
         operation_id: op.id,
         product_id: parseInt(line.product_id),
@@ -122,7 +136,7 @@ async function createReceipt(req, res, next) {
       .eq('id', op.id)
       .single();
 
-    res.status(201).json(full);
+    res.status(201).json(normalizeOperation(full));
   } catch (err) {
     next(err);
   }
@@ -143,8 +157,9 @@ async function validateReceipt(req, res, next) {
     if (op.status === 'done') return res.status(400).json({ error: 'Receipt already validated' });
     if (op.status === 'cancelled') return res.status(400).json({ error: 'Receipt is cancelled' });
 
-    // Increase stock for each line
-    for (const line of (op.lines || [])) {
+    // Increase stock for each line — normalize lines from possible object
+    const opLines = toArray(op.lines);
+    for (const line of opLines) {
       await upsertStock(line.product_id, op.destination_location_id, parseFloat(line.quantity));
       await recordStockMove(line.product_id, null, op.destination_location_id, parseFloat(line.quantity), op.id);
     }
@@ -161,8 +176,8 @@ async function validateReceipt(req, res, next) {
 // ─── CREATE DELIVERY ORDER ─────────────────────────────────────────────────
 async function createDelivery(req, res, next) {
   try {
-    const { source_location_id, reference, lines } = req.body;
-    if (!source_location_id || !lines || lines.length === 0) {
+    const { source_location_id, reference, lines: lineItems } = req.body;
+    if (!source_location_id || !lineItems || lineItems.length === 0) {
       return res.status(400).json({ error: 'Source location and at least one product line are required' });
     }
 
@@ -180,7 +195,7 @@ async function createDelivery(req, res, next) {
 
     if (opError) throw opError;
 
-    for (const line of lines) {
+    for (const line of lineItems) {
       await supabase.from('inventory_operation_lines').insert({
         operation_id: op.id,
         product_id: parseInt(line.product_id),
@@ -194,7 +209,7 @@ async function createDelivery(req, res, next) {
       .eq('id', op.id)
       .single();
 
-    res.status(201).json(full);
+    res.status(201).json(normalizeOperation(full));
   } catch (err) {
     next(err);
   }
@@ -215,8 +230,9 @@ async function validateDelivery(req, res, next) {
     if (op.status === 'done') return res.status(400).json({ error: 'Delivery already validated' });
     if (op.status === 'cancelled') return res.status(400).json({ error: 'Delivery is cancelled' });
 
-    // Decrease stock for each line
-    for (const line of (op.lines || [])) {
+    // Decrease stock for each line — normalize lines from possible object
+    const opLines = toArray(op.lines);
+    for (const line of opLines) {
       await upsertStock(line.product_id, op.source_location_id, -parseFloat(line.quantity));
       await recordStockMove(line.product_id, op.source_location_id, null, parseFloat(line.quantity), op.id);
     }
@@ -232,8 +248,8 @@ async function validateDelivery(req, res, next) {
 // ─── CREATE INTERNAL TRANSFER ───────────────────────────────────────────────
 async function createTransfer(req, res, next) {
   try {
-    const { source_location_id, destination_location_id, reference, lines } = req.body;
-    if (!source_location_id || !destination_location_id || !lines || lines.length === 0) {
+    const { source_location_id, destination_location_id, reference, lines: lineItems } = req.body;
+    if (!source_location_id || !destination_location_id || !lineItems || lineItems.length === 0) {
       return res.status(400).json({ error: 'Source, destination, and at least one product line are required' });
     }
 
@@ -252,7 +268,7 @@ async function createTransfer(req, res, next) {
 
     if (opError) throw opError;
 
-    for (const line of lines) {
+    for (const line of lineItems) {
       await supabase.from('inventory_operation_lines').insert({
         operation_id: op.id,
         product_id: parseInt(line.product_id),
@@ -266,7 +282,7 @@ async function createTransfer(req, res, next) {
       .eq('id', op.id)
       .single();
 
-    res.status(201).json(full);
+    res.status(201).json(normalizeOperation(full));
   } catch (err) {
     next(err);
   }
@@ -287,7 +303,8 @@ async function validateTransfer(req, res, next) {
     if (op.status === 'done') return res.status(400).json({ error: 'Transfer already validated' });
     if (op.status === 'cancelled') return res.status(400).json({ error: 'Transfer is cancelled' });
 
-    for (const line of (op.lines || [])) {
+    const opLines = toArray(op.lines);
+    for (const line of opLines) {
       const qty = parseFloat(line.quantity);
       // Decrease source
       await upsertStock(line.product_id, op.source_location_id, -qty);

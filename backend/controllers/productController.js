@@ -1,6 +1,20 @@
 // Product Controller — CRUD operations for products
 const supabase = require('../config/supabaseClient');
 
+// Helper: ensure value is always an array (UNIQUE FK → object workaround)
+function toArray(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  return [val];
+}
+
+// Normalize a product so `stock` is always an array
+function normalizeProduct(p) {
+  if (!p) return p;
+  p.stock = toArray(p.stock);
+  return p;
+}
+
 /**
  * GET /api/products
  * List all products with category, UOM, and stock info
@@ -18,7 +32,7 @@ async function listProducts(req, res, next) {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    res.json(data || []);
+    res.json((data || []).map(normalizeProduct));
   } catch (err) {
     next(err);
   }
@@ -41,7 +55,7 @@ async function getProduct(req, res, next) {
       .single();
 
     if (error) throw error;
-    res.json(data);
+    res.json(normalizeProduct(data));
   } catch (err) {
     next(err);
   }

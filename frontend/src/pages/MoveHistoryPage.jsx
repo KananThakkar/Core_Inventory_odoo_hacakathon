@@ -67,8 +67,8 @@ function MoveHistoryPage() {
                     {m.operation?.operation_type || (m.source_location_id && m.destination_loaction_id ? 'Transfer' : m.destination_loaction_id ? 'Incoming' : 'Outgoing')}
                   </span>
                 </td>
-                <td>{m.source_location_id ? `Location #${m.source_location_id}` : '—'}</td>
-                <td>{m.destination_loaction_id ? `Location #${m.destination_loaction_id}` : '—'}</td>
+                <td>{m.source_location ? `${m.source_location.warehouses?.name || ''} / ${m.source_location.name}` : '—'}</td>
+                <td>{m.destination_location ? `${m.destination_location.warehouses?.name || ''} / ${m.destination_location.name}` : '—'}</td>
                 <td className="data-table__qty">{m.quantity}</td>
                 <td>{m.move_date ? new Date(m.move_date).toLocaleString() : '—'}</td>
               </tr>
