@@ -4,28 +4,16 @@ import { AuthProvider } from './hooks/useAuth'
 import Login from './components/Login'
 import Signup from './components/Signup'
 import ForgotPassword from './components/ForgotPassword'
-
-// Placeholder dashboard — will be replaced with real dashboard later
-function Dashboard() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-page)]">
-      <div className="bg-white border border-gray-200 rounded-xl p-12 shadow-sm text-center">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Inventory Dashboard</h1>
-        <p className="text-gray-500">Welcome! You are logged in.</p>
-        <button
-          onClick={() => {
-            localStorage.removeItem('user')
-            localStorage.removeItem('access_token')
-            window.location.href = '/login'
-          }}
-          className="mt-6 px-6 py-2 bg-gray-900 text-white rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors"
-        >
-          LOGOUT
-        </button>
-      </div>
-    </div>
-  )
-}
+import DashboardLayout from './components/dashboard/DashboardLayout'
+import DashboardHome from './pages/DashboardHome'
+import ProductsPage from './pages/ProductsPage'
+import ReceiptsPage from './pages/ReceiptsPage'
+import DeliveriesPage from './pages/DeliveriesPage'
+import TransfersPage from './pages/TransfersPage'
+import AdjustmentsPage from './pages/AdjustmentsPage'
+import MoveHistoryPage from './pages/MoveHistoryPage'
+import WarehousesPage from './pages/WarehousesPage'
+import SettingsPage from './pages/SettingsPage'
 
 function App() {
   return (
@@ -36,7 +24,19 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+
+          {/* Dashboard with nested routes */}
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<DashboardHome />} />
+            <Route path="products" element={<ProductsPage />} />
+            <Route path="receipts" element={<ReceiptsPage />} />
+            <Route path="deliveries" element={<DeliveriesPage />} />
+            <Route path="transfers" element={<TransfersPage />} />
+            <Route path="adjustments" element={<AdjustmentsPage />} />
+            <Route path="move-history" element={<MoveHistoryPage />} />
+            <Route path="warehouses" element={<WarehousesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
         </Routes>
       </AuthProvider>
     </Router>

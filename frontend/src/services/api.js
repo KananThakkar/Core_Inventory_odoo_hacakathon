@@ -1,11 +1,33 @@
-// Axios instance — centralized API client
+// Axios instance — centralized API client with auth token interceptor
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: '/api', // Handled by Vite proxy in dev
+  baseURL: '/api',
   headers: {
     'Content-Type': 'application/json',
   },
 })
+
+// Attach JWT token to every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('access_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// Handle 401 responses globally
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('user')
+      localStorage.removeItem('access_token')
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  }
+)
 
 export default api
