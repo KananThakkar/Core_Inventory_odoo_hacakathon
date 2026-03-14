@@ -1,0 +1,51 @@
+.stock-note {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 1.5rem;
+}
+
+.stock-loading {
+  color: #6b7280;
+  padding: 2rem;
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+
+.stock-table th,
+.stock-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px dotted #e5e7eb;
+}
+
+.stock-table th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.stock-table input {
+  width: 100%;
+  max-width: 160px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  background: white;
+}
+
+.stock-table input:focus {
+  outline: none;
+  border-color: #9ca3af;
+}
+
+.stock-footer {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-top: 1rem;
+}
