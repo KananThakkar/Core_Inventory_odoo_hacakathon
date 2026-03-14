@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Plus, X, Save, CheckCircle, XCircle } from 'lucide-react'
 import { useDashboard } from '../context/DashboardContext'
 import * as inventoryApi from '../services/inventoryApi'
+import { toArray } from '../utils/toArray'
 
 function TransfersPage() {
   const { products, locations, loadProducts, loadLocations } = useDashboard()
@@ -135,7 +136,7 @@ function TransfersPage() {
                 <td>{t.reference || '—'}</td>
                 <td>{t.source_location?.warehouses?.name} / {t.source_location?.name}</td>
                 <td>{t.destination_location?.warehouses?.name} / {t.destination_location?.name}</td>
-                <td>{(t.lines || []).map(l => `${l.products?.name || '?'} (${l.quantity})`).join(', ')}</td>
+                <td>{toArray(t.lines).map(l => `${l.products?.name || '?'} (${l.quantity})`).join(', ')}</td>
                 <td><span className={`status-badge status-badge--${t.status === 'done' ? 'success' : t.status === 'cancelled' ? 'danger' : 'warning'}`}>{t.status}</span></td>
                 <td>{new Date(t.created_at).toLocaleDateString()}</td>
                 <td className="data-table__actions">

@@ -2,6 +2,7 @@
 import { Eye, CheckCircle, XCircle } from 'lucide-react'
 import { useDashboard } from '../../context/DashboardContext'
 import * as inventoryApi from '../../services/inventoryApi'
+import { toArray } from '../../utils/toArray'
 
 const typeLabels = { receipt: 'Receipt', delivery: 'Delivery', transfer: 'Transfer', adjustment: 'Adjustment' }
 const statusColors = {
@@ -33,7 +34,7 @@ function OperationsTable() {
   }
 
   const getProductNames = (op) => {
-    return (op.lines || []).map(l => l.products?.name || `Product #${l.product_id}`).join(', ') || '—'
+    return toArray(op.lines).map(l => l.products?.name || `Product #${l.product_id}`).join(', ') || '—'
   }
 
   const getWarehouse = (op) => {
@@ -43,7 +44,7 @@ function OperationsTable() {
   }
 
   const getTotalQty = (op) => {
-    return (op.lines || []).reduce((sum, l) => sum + Number(l.quantity || 0), 0)
+    return toArray(op.lines).reduce((sum, l) => sum + Number(l.quantity || 0), 0)
   }
 
   return (

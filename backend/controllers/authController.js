@@ -103,8 +103,14 @@ async function login(req, res, next) {
       return res.status(401).json({ error: 'Invalid Login Id or Password' });
     }
 
+    // Create a temporary client just to perform the login without mutating the global service_role client's session
+    const { createClient } = require('@supabase/supabase-js');
+    const loginClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+
     // Sign in with Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+    const { data: authData, error: authError } = await loginClient.auth.signInWithPassword({
       email: profile.email,
       password: password,
     });
@@ -183,8 +189,14 @@ async function verifyOtpAndResetPassword(req, res, next) {
     const { email, otp, newPassword } = req.body;
     const emailLower = email.toLowerCase();
 
+    // Create a temporary client to verify OTP without mutating the global service_role client's session
+    const { createClient } = require('@supabase/supabase-js');
+    const otpClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+
     // Step 1: Verify the OTP token
-    const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
+    const { data: verifyData, error: verifyError } = await otpClient.auth.verifyOtp({
       email: emailLower,
       token: otp,
       type: 'recovery',

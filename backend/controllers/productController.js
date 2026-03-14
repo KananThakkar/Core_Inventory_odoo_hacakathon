@@ -53,21 +53,51 @@ async function getProduct(req, res, next) {
  */
 async function createProduct(req, res, next) {
   try {
-    const { name, sku, category_id, uom_id, reorder_level, initial_stock, location_id } = req.body;
+    const { name, sku, category_id, uom_id, reorder_level, initial_stock, location_id, unit_price } = req.body;
 
     if (!name || !sku) {
       return res.status(400).json({ error: 'Product name and SKU are required' });
     }
 
-    const { data: product, error } = await supabase
+    // Build insert payload
+    const insertPayload = {
+      name,
+      sku,
+      category_id: category_id || null,
+      uom_id: uom_id || null,
+      reorder_level: reorder_level || 0,
+    };
+    if (unit_price !== undefined && unit_price !== '') {
+      insertPayload.unit_price = parseFloat(unit_price) || 0;
+    }
+
+    let product;
+    const { data, error } = await supabase
       .from('products')
-      .insert({ name, sku, category_id: category_id || null, uom_id: uom_id || null, reorder_level: reorder_level || 0 })
+      .insert(insertPayload)
       .select()
       .single();
 
     if (error) {
       if (error.code === '23505') return res.status(400).json({ error: 'SKU already exists' });
-      throw error;
+      // If unit_price column doesn't exist yet, retry without it
+      if (error.message && error.message.includes('unit_price')) {
+        delete insertPayload.unit_price;
+        const { data: retryData, error: retryError } = await supabase
+          .from('products')
+          .insert(insertPayload)
+          .select()
+          .single();
+        if (retryError) {
+          if (retryError.code === '23505') return res.status(400).json({ error: 'SKU already exists' });
+          throw retryError;
+        }
+        product = retryData;
+      } else {
+        throw error;
+      }
+    } else {
+      product = data;
     }
 
     // If initial stock is provided, create stock entry
@@ -98,17 +128,40 @@ async function createProduct(req, res, next) {
  */
 async function updateProduct(req, res, next) {
   try {
-    const { name, sku, category_id, uom_id, reorder_level } = req.body;
+    // Build update payload dynamically — only include fields that are provided
+    const allowedFields = ['name', 'sku', 'category_id', 'uom_id', 'reorder_level', 'unit_price'];
+    const updatePayload = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updatePayload[field] = req.body[field];
+      }
+    }
+
+    // Ensure nulls for optional FK fields when empty string is sent
+    if (updatePayload.category_id === '') updatePayload.category_id = null;
+    if (updatePayload.uom_id === '') updatePayload.uom_id = null;
 
     const { data, error } = await supabase
       .from('products')
-      .update({ name, sku, category_id, uom_id, reorder_level })
+      .update(updatePayload)
       .eq('id', req.params.id)
       .select()
       .single();
 
     if (error) {
       if (error.code === '23505') return res.status(400).json({ error: 'SKU already exists' });
+      // If unit_price column doesn't exist yet, retry without it
+      if (error.message && error.message.includes('unit_price')) {
+        delete updatePayload.unit_price;
+        const { data: retryData, error: retryError } = await supabase
+          .from('products')
+          .update(updatePayload)
+          .eq('id', req.params.id)
+          .select()
+          .single();
+        if (retryError) throw retryError;
+        return res.json(retryData);
+      }
       throw error;
     }
 

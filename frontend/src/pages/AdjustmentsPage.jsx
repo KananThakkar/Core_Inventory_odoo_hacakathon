@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Scale, Save } from 'lucide-react'
 import { useDashboard } from '../context/DashboardContext'
 import * as inventoryApi from '../services/inventoryApi'
+import { toArray } from '../utils/toArray'
 
 function AdjustmentsPage() {
   const { products, locations, loadProducts, loadLocations } = useDashboard()
@@ -27,7 +28,7 @@ function AdjustmentsPage() {
     if (form.product_id && form.location_id) {
       const product = products.find(p => p.id == form.product_id)
       if (product) {
-        const stockEntry = (product.stock || []).find(s => s.location_id == form.location_id)
+        const stockEntry = toArray(product.stock).find(s => s.location_id == form.location_id)
         setCurrentStock(stockEntry ? Number(stockEntry.quantity) : 0)
       }
     } else {
@@ -144,8 +145,8 @@ function AdjustmentsPage() {
               <tr key={a.id}>
                 <td>#{a.id}</td>
                 <td>{a.reference || '—'}</td>
-                <td>{(a.lines || []).map(l => l.products?.name || '?').join(', ')}</td>
-                <td>{(a.lines || []).map(l => l.quantity).join(', ')}</td>
+                <td>{toArray(a.lines).map(l => l.products?.name || '?').join(', ')}</td>
+                <td>{toArray(a.lines).map(l => l.quantity).join(', ')}</td>
                 <td>{new Date(a.created_at).toLocaleDateString()}</td>
               </tr>
             ))}
