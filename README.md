@@ -1,0 +1,1 @@
+# Core_Inventory_odoo_hacakathon
