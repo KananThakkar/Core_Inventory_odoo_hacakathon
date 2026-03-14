@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --color-primary: #1f2937;
+  --color-primary-hover: #111827;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-muted: #6b7280;
+  --color-border: #e2e8f0;
+  --color-bg-page: #f8f9fa;
+  --color-bg-card: #ffffff;
+}
